@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] - 2026-12-21
+
+### Added
+
+- `property_key` config option: the key of a guard property from your
+  dashboard. Reported decisions carry it, so the dashboard splits them per site
+  or form. Optional; without it decisions count for the account as a whole, as
+  before. (EM-1263)
+
+### Changed
+
+- Require `emailsherlock/email-guard-core: ^0.7`, whose reporter sends the key.
+
 ## [0.5.0] - 2026-12-21
 
 ### Changed

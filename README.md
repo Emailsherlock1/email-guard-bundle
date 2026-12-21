@@ -28,6 +28,7 @@ spec defaults:
 # config/packages/email_guard.yaml
 email_guard:
     api_key: '%env(default::EMAILGUARD_API_KEY)%'   # optional, null = local only
+    property_key: '%env(default::EMAILGUARD_PROPERTY_KEY)%'   # optional, splits the dashboard per site
     fail_open: true
     timeout_ms: 800
     base_url: 'https://api.hostsherlock.com'
@@ -140,7 +141,10 @@ it, override the `email_guard.event.decision_log_listener` service.
 
 For aggregate analytics across your sites, set an API key instead: the guard
 then reports decisions to your EmailSherlock account (domain only), no
-listener needed.
+listener needed. To tell several sites or forms apart, create a property for
+each in the dashboard and set its key as `property_key`. Without one, or with
+a key your account does not own, decisions count for the account as a whole.
+The key only labels events: it needs `api_key` next to it to do anything.
 
 ## Custom transport
 

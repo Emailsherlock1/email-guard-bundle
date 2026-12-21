@@ -29,6 +29,8 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *         timeout_ms: 800
  *         block_on: ['invalid', 'disposable']
  *         review_on: []
+ *
+ * `property_key` is the one telemetry key (section 11.2), not a policy key.
  */
 final class EmailGuardBundle extends AbstractBundle
 {
@@ -41,6 +43,10 @@ final class EmailGuardBundle extends AbstractBundle
                 ->scalarNode('api_key')
                     ->defaultNull()
                     ->info('EmailSherlock API key. Without it the guard runs local checks only.')
+                ->end()
+                ->scalarNode('property_key')
+                    ->defaultNull()
+                    ->info('Key of a guard property (one site or form in your dashboard). Attributes reported decisions to it; without it they count for the account as a whole.')
                 ->end()
                 ->booleanNode('fail_open')
                     ->defaultTrue()
@@ -79,6 +85,8 @@ final class EmailGuardBundle extends AbstractBundle
                 $config['base_url'],
                 $config['timeout_ms'],
                 'symfony-bundle',
+                null,
+                $config['property_key'],
             ]);
         $services->alias(GuardReporter::class, 'email_guard.reporter');
 
