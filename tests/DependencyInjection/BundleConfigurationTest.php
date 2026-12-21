@@ -9,6 +9,7 @@ use Emailsherlock\EmailGuard\GuardReporter;
 use Emailsherlock\EmailGuard\Result;
 use Emailsherlock\EmailGuard\Verdict;
 use Emailsherlock\EmailGuardBundle\EmailGuardBundle;
+use Emailsherlock\EmailGuardBundle\GuardFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\Definition\Processor;
@@ -43,6 +44,39 @@ final class BundleConfigurationTest extends TestCase
         $this->assertArrayNotHasKey('property_key', $event);
     }
 
+    public function testGuardChecksWithoutPropertyKey(): void
+    {
+        $this->assertTrue($this->check($this->container([]))->isDenied());
+    }
+
+    public function testGuardChecksWithPropertyKey(): void
+    {
+        $this->assertTrue($this->check($this->container(['property_key' => 'egp_site_a']))->isDenied());
+    }
+
+    public function testDecisionOfTheWiredGuardCarriesThePropertyKey(): void
+    {
+        $container = $this->container(['api_key' => 'k', 'property_key' => 'egp_site_a']);
+
+        $this->assertTrue($this->check($container)->isDenied());
+
+        $pending = $this->reporter($container)->pending();
+        $this->assertCount(1, $pending);
+        $this->assertSame('egp_site_a', $pending[0]['property_key']);
+    }
+
+    /**
+     * Checks an address on a reserved TLD, which is decided locally: no
+     * network call, with or without an API key.
+     */
+    private function check(ContainerBuilder $container): Result
+    {
+        $factory = $container->get('email_guard.factory');
+        $this->assertInstanceOf(GuardFactory::class, $factory);
+
+        return $factory->create()->check('deleted@deleted.invalid');
+    }
+
     /**
      * Records one decision through the reporter as the bundle wires it.
      *
@@ -52,6 +86,27 @@ final class BundleConfigurationTest extends TestCase
      */
     private function reportedEvent(array $config): array
     {
+        $reporter = $this->reporter($this->container($config));
+        $reporter->record(new Result(Verdict::Disposable, Action::Deny, ['disposable_provider'], false, false), 'mailinator.com');
+
+        return $reporter->pending()[0];
+    }
+
+    private function reporter(ContainerBuilder $container): GuardReporter
+    {
+        $reporter = $container->get('email_guard.reporter');
+        $this->assertInstanceOf(GuardReporter::class, $reporter);
+
+        return $reporter;
+    }
+
+    /**
+     * The container with the bundle's services loaded from the given config.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function container(array $config): ContainerBuilder
+    {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
         $container->setParameter('kernel.build_dir', sys_get_temp_dir());
@@ -59,11 +114,7 @@ final class BundleConfigurationTest extends TestCase
         $this->assertNotNull($extension);
         $extension->load([$config], $container);
 
-        $reporter = $container->get('email_guard.reporter');
-        $this->assertInstanceOf(GuardReporter::class, $reporter);
-        $reporter->record(new Result(Verdict::Disposable, Action::Deny, ['disposable_provider'], false, false), 'mailinator.com');
-
-        return $reporter->pending()[0];
+        return $container;
     }
 
     /**

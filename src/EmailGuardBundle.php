@@ -90,8 +90,10 @@ final class EmailGuardBundle extends AbstractBundle
             ]);
         $services->alias(GuardReporter::class, 'email_guard.reporter');
 
+        // property_key is a reporter option: core's EmailGuard rejects unknown config keys.
+        $guardConfig = array_diff_key($config, ['property_key' => true]);
         $services->set('email_guard.factory', GuardFactory::class)
-            ->args([$config, null, null, service('email_guard.reporter')]);
+            ->args([$guardConfig, null, null, service('email_guard.reporter')]);
         $services->alias(GuardFactory::class, 'email_guard.factory');
 
         // Flush the batched events after the response (kernel.terminate), so a
