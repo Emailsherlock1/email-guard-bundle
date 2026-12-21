@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0] - 2026-12-21
+
+### Changed
+
+- The default `base_url` is `https://api.hostsherlock.com`, taken from
+  `EmailGuard::DEFAULT_BASE_URL` of email-guard-core 0.5.0, which this release
+  requires (`^0.5.0`). Until 0.3.3 the bundle defaulted to
+  `https://api.emailsherlock.com`, the API's previous host name, which keeps
+  working until a date announced separately. An explicit `base_url` in
+  `email_guard.yaml` is unaffected.
+
 ## [0.3.3] - 2026-11-27
 
 ### Fixed
