@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1] - 2026-12-21
+
+### Fixed
+
+- 0.6.0 passed `property_key` on to the core guard, which rejects unknown
+  config keys, so every check threw `InvalidArgumentException`, with or without
+  the option set. Do not use 0.6.0. (EM-1263)
+
 ## [0.6.0] - 2026-12-21
 
 ### Added
