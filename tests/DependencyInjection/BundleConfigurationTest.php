@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Emailsherlock\EmailGuardBundle\Tests\DependencyInjection;
 
+use Emailsherlock\EmailGuard\Action;
+use Emailsherlock\EmailGuard\GuardReporter;
+use Emailsherlock\EmailGuard\Result;
+use Emailsherlock\EmailGuard\Verdict;
 use Emailsherlock\EmailGuardBundle\EmailGuardBundle;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -24,6 +28,42 @@ final class BundleConfigurationTest extends TestCase
         $config = $this->process([['base_url' => 'https://staging.example.test']]);
 
         $this->assertSame('https://staging.example.test', $config['base_url']);
+    }
+
+    public function testPropertyKeyReachesTheReportedEvents(): void
+    {
+        $this->assertSame('egp_site_a', $this->reportedEvent(['api_key' => 'k', 'property_key' => 'egp_site_a'])['property_key']);
+    }
+
+    public function testWithoutPropertyKeyEventsStayOnTheAccount(): void
+    {
+        $event = $this->reportedEvent(['api_key' => 'k']);
+
+        $this->assertSame('symfony-bundle', $event['integration']);
+        $this->assertArrayNotHasKey('property_key', $event);
+    }
+
+    /**
+     * Records one decision through the reporter as the bundle wires it.
+     *
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private function reportedEvent(array $config): array
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.environment', 'test');
+        $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+        $extension = (new EmailGuardBundle())->getContainerExtension();
+        $this->assertNotNull($extension);
+        $extension->load([$config], $container);
+
+        $reporter = $container->get('email_guard.reporter');
+        $this->assertInstanceOf(GuardReporter::class, $reporter);
+        $reporter->record(new Result(Verdict::Disposable, Action::Deny, ['disposable_provider'], false, false), 'mailinator.com');
+
+        return $reporter->pending()[0];
     }
 
     /**
