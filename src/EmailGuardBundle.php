@@ -51,7 +51,7 @@ final class EmailGuardBundle extends AbstractBundle
                     ->min(1)
                 ->end()
                 ->scalarNode('base_url')
-                    ->defaultValue('https://api.emailsherlock.com')
+                    ->defaultValue(EmailGuard::DEFAULT_BASE_URL)
                 ->end()
                 ->arrayNode('block_on')
                     ->scalarPrototype()->end()
