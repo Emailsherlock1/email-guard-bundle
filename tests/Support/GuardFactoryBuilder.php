@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Emailsherlock\EmailGuardBundle\Tests\Support;
 
+use Emailsherlock\EmailGuard\EmailGuard;
 use Emailsherlock\EmailGuard\Local\DisposableSnapshot;
 use Emailsherlock\EmailGuardBundle\GuardFactory;
 
@@ -22,7 +23,7 @@ final class GuardFactoryBuilder
             'review_on' => [],
             'fail_open' => true,
             'timeout_ms' => 800,
-            'base_url' => 'https://api.emailsherlock.com',
+            'base_url' => EmailGuard::DEFAULT_BASE_URL,
         ], $overrides);
 
         return new GuardFactory(

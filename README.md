@@ -30,9 +30,14 @@ email_guard:
     api_key: '%env(default::EMAILGUARD_API_KEY)%'   # optional, null = local only
     fail_open: true
     timeout_ms: 800
+    base_url: 'https://api.hostsherlock.com'
     block_on: ['invalid', 'disposable']
     review_on: []
 ```
+
+Since 0.4.0 the default `base_url` is `https://api.hostsherlock.com`. Earlier
+versions call `https://api.emailsherlock.com`, the API's previous host name. It
+keeps working until a date we announce separately, so upgrade before then.
 
 **Fail-open is the default on purpose.** If the API is unreachable, local
 checks keep working and the rest passes. Your signup form never breaks
