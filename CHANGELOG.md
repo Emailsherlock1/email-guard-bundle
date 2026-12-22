@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0] - 2026-12-22
+
+### Changed
+
+- Require `emailsherlock/email-guard-core: ^0.8`, which honors the
+  server-signalled degrade (spec 1.7.0). When your account's monthly guard
+  quota is used up, the API answers `degraded: true`; the guard now treats that
+  like an outage (verdict `unknown`, `fail_open` decides, `block_on` /
+  `review_on` do not apply) and reports the reason `quota_exhausted`. Before,
+  a config with `unknown` in `block_on` denied every signup until the quota
+  reset. No bundle code changed. (EM-1248)
+
 ## [0.6.1] - 2026-12-21
 
 ### Fixed
