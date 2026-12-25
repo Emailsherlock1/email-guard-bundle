@@ -6,6 +6,8 @@ namespace Emailsherlock\EmailGuardBundle\Tests\DependencyInjection;
 
 use Emailsherlock\EmailGuard\Action;
 use Emailsherlock\EmailGuard\GuardReporter;
+use Emailsherlock\EmailGuard\Http\TransportInterface;
+use Emailsherlock\EmailGuard\Http\TransportResponse;
 use Emailsherlock\EmailGuard\Result;
 use Emailsherlock\EmailGuard\Verdict;
 use Emailsherlock\EmailGuardBundle\EmailGuardBundle;
@@ -29,6 +31,19 @@ final class BundleConfigurationTest extends TestCase
         $config = $this->process([['base_url' => 'https://staging.example.test']]);
 
         $this->assertSame('https://staging.example.test', $config['base_url']);
+    }
+
+    public function testDefaultPolicyDeniesABlocklistedDomain(): void
+    {
+        $result = $this->checkBlocklisted([]);
+
+        $this->assertTrue($result->isDenied());
+        $this->assertSame(['blocked_domain'], $result->reasons);
+    }
+
+    public function testConfiguredBlockOnReplacesTheDefaultPolicy(): void
+    {
+        $this->assertTrue($this->checkBlocklisted(['block_on' => ['invalid', 'disposable']])->isAllowed());
     }
 
     public function testPropertyKeyReachesTheReportedEvents(): void
@@ -75,6 +90,25 @@ final class BundleConfigurationTest extends TestCase
         $this->assertInstanceOf(GuardFactory::class, $factory);
 
         return $factory->create()->check('deleted@deleted.invalid');
+    }
+
+    /**
+     * Checks an address the API reports as blocklisted, with the policy the
+     * bundle's config tree resolves to.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function checkBlocklisted(array $config): Result
+    {
+        $transport = new class implements TransportInterface {
+            public function post(string $url, array $headers, string $body, int $timeoutMs): TransportResponse
+            {
+                return new TransportResponse(200, '{"result":"unknown","reason":null,"domain":{"name":"phishy-corp.com","blocked":true}}');
+            }
+        };
+        $resolved = array_diff_key($this->process([['api_key' => 'k'] + $config]), ['property_key' => true]);
+
+        return (new GuardFactory($resolved, $transport))->create()->check('jane@phishy-corp.com');
     }
 
     /**

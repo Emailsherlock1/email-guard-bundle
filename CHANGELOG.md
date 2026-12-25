@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0] - 2026-12-25
+
+### Changed
+
+- The default `block_on` is `['invalid', 'disposable', 'blocked_domain']`, taken
+  from `EmailGuard::DEFAULT_BLOCK_ON` of email-guard-core 0.9.0, which this
+  release requires (`^0.9`). A domain on the API's curated blocklist comes back
+  as `unknown` with no reason, so the old default let a confirmed phishing
+  domain through. **If you set `block_on` in `email_guard.yaml` or `blockOn` on
+  a constraint, add `blocked_domain`**: your list replaces the default.
+  (EM-5815)
+
+### Added
+
+- `block_on` / `review_on` accept the signals `blocked_domain`, `free_email` and
+  `parked` (spec 1.8.0). `free_email` belongs on the one form that expects
+  business addresses, as a per-constraint `blockOn` / `reviewOn`.
+
 ## [0.7.0] - 2026-12-22
 
 ### Changed
