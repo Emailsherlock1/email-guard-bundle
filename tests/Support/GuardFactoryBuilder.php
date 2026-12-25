@@ -19,7 +19,7 @@ final class GuardFactoryBuilder
     {
         $config = array_merge([
             'api_key' => null,
-            'block_on' => ['invalid', 'disposable'],
+            'block_on' => EmailGuard::DEFAULT_BLOCK_ON,
             'review_on' => [],
             'fail_open' => true,
             'timeout_ms' => 800,

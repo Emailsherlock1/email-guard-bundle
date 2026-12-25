@@ -32,7 +32,7 @@ email_guard:
     fail_open: true
     timeout_ms: 800
     base_url: 'https://api.hostsherlock.com'
-    block_on: ['invalid', 'disposable']
+    block_on: ['invalid', 'disposable', 'blocked_domain']
     review_on: []
 ```
 
@@ -48,13 +48,18 @@ because of our API.
 
 `block_on` and `review_on` also take signals. A signal is something the API
 reports next to the verdict rather than instead of it, so an address can be
-`valid` and still carry one. Each stays inert until you name it:
+`valid` and still carry one. `blocked_domain` is in the default `block_on`; the
+others stay inert until you name them:
 
 ```yaml
 email_guard:
-    block_on: ['invalid', 'disposable', 'relay']   # reject masked senders
+    block_on: ['invalid', 'disposable', 'blocked_domain', 'relay']   # reject masked senders
     review_on: ['spam_trap']                       # hold trap hosts for a look
 ```
+
+Your own `block_on` replaces the default list, in `email_guard.yaml` and on a
+constraint alike. Keep `blocked_domain` in it unless you want blocklisted
+domains to pass.
 
 - `relay`: a masked forwarder (Apple Hide My Email, SimpleLogin, Cloudflare
   Email Routing). Deliverable, and it reaches a real person, just not under
@@ -64,6 +69,14 @@ email_guard:
   sender reputation. `$result->spamTrapType` says whether it came from a
   curated registry (`known_trap_domain`) or a heuristic
   (`reputation_heuristic`), which is why `review_on` is the safer list for it.
+- `blocked_domain`: the domain is on our curated blocklist of malicious or
+  impersonation domains. `$result->blockedDomainLabel` carries a short public
+  reason when one was recorded.
+- `free_email`: the domain is a freemail provider (gmail.com, web.de, …). Most
+  private people use one, so set it on the one form that expects business
+  addresses, not in `email_guard.yaml`:
+  `#[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'free_email'])]`.
+- `parked`: the domain is parked or for sale, which rarely runs a real mailbox.
 
 A name this bundle's core library does not know is inert, never an error, so a
 config can name a signal before the install catches up. The flip side is that a
@@ -89,7 +102,7 @@ use Emailsherlock\EmailGuardBundle\Validator\VerifiedEmail;
 #[VerifiedEmail]
 private string $email;
 
-#[VerifiedEmail(blockOn: ['invalid', 'disposable', 'role'])]
+#[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'role'])]
 private string $contactEmail;
 ```
 

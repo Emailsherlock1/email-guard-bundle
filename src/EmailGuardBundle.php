@@ -27,7 +27,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *         api_key: '%env(default::EMAILGUARD_API_KEY)%'   # optional
  *         fail_open: true
  *         timeout_ms: 800
- *         block_on: ['invalid', 'disposable']
+ *         block_on: ['invalid', 'disposable', 'blocked_domain']
  *         review_on: []
  *
  * `property_key` is the one telemetry key (section 11.2), not a policy key.
@@ -61,7 +61,7 @@ final class EmailGuardBundle extends AbstractBundle
                 ->end()
                 ->arrayNode('block_on')
                     ->scalarPrototype()->end()
-                    ->defaultValue(['invalid', 'disposable'])
+                    ->defaultValue(EmailGuard::DEFAULT_BLOCK_ON)
                 ->end()
                 ->arrayNode('review_on')
                     ->scalarPrototype()->end()

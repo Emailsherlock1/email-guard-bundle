@@ -9,10 +9,11 @@ use Symfony\Component\Validator\Constraint;
 
 /**
  * Denies addresses the guard can prove are junk: broken syntax, reserved
- * TLDs, disposable providers, and (with an API key) undeliverable mailboxes.
+ * TLDs, disposable providers, and (with an API key) undeliverable mailboxes
+ * and domains on the API's curated blocklist.
  *
  *     #[VerifiedEmail]
- *     #[VerifiedEmail(blockOn: ['invalid', 'disposable', 'role'])]
+ *     #[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'role'])]
  *
  * Runs wherever Symfony validation runs: forms, API DTOs, manual validate().
  * A guard action of `review` adds no violation; review flows read the guard
@@ -36,8 +37,8 @@ class VerifiedEmail extends Constraint
     public ?array $reviewOn = null;
 
     /**
-     * @param list<string>|null $blockOn verdicts that deny; null keeps the bundle defaults
-     * @param list<string>|null $reviewOn verdicts that flag for review; null keeps the bundle defaults
+     * @param list<string>|null $blockOn verdicts and signals that deny, replacing the bundle's list; null keeps the bundle defaults
+     * @param list<string>|null $reviewOn verdicts and signals that flag for review; null keeps the bundle defaults
      * @param string[]|null $groups
      */
     #[HasNamedArguments]
