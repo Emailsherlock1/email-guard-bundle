@@ -76,6 +76,8 @@ domains to pass.
   private people use one, so set it on the one form that expects business
   addresses, not in `email_guard.yaml`:
   `#[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'free_email'])]`.
+  The default message says the address can't receive mail, which is wrong for a
+  Gmail address, so set `message:` on that constraint too.
 - `parked`: the domain is parked or for sale, which rarely runs a real mailbox.
 
 A name this bundle's core library does not know is inert, never an error, so a
