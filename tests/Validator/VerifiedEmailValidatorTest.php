@@ -126,10 +126,9 @@ final class VerifiedEmailValidatorTest extends ConstraintValidatorTestCase
 
     public function testDisposableIsDenied(): void
     {
-        $constraint = new VerifiedEmail();
-        $this->validator->validate('x@mailinator.com', $constraint);
+        $this->validator->validate('x@mailinator.com', new VerifiedEmail());
 
-        $this->buildViolation($constraint->message)
+        $this->buildViolation('This is a disposable email address. Use a permanent one.')
             ->setParameter('{{ reasons }}', 'disposable_provider')
             ->setCode(VerifiedEmail::DENIED_ERROR)
             ->assertRaised();
@@ -150,5 +149,89 @@ final class VerifiedEmailValidatorTest extends ConstraintValidatorTestCase
             ->setParameter('{{ reasons }}', 'disposable_provider')
             ->setCode(VerifiedEmail::DENIED_ERROR)
             ->assertRaised();
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     * @param list<string> $blockOn
+     */
+    #[DataProvider('apiDenialProvider')]
+    public function testMessageNamesWhatDeniedTheAddress(array $answer, array $blockOn, string $expected): void
+    {
+        self::assertSame($expected, $this->messageShownFor($answer, new VerifiedEmail(blockOn: $blockOn)));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, list<string>, string}> */
+    public static function apiDenialProvider(): iterable
+    {
+        $typo = "This email address can't receive mail. Check it for typos.";
+        $blocked = "Email addresses at this domain aren't accepted here.";
+        $disposable = 'This is a disposable email address. Use a permanent one.';
+        $business = 'Use your business email address for this form.';
+        $default = ['invalid', 'disposable', 'blocked_domain'];
+        $onBlocklist = ['domain' => ['blocked' => true]];
+
+        yield 'invalid' => [['result' => 'invalid'], $default, $typo];
+        yield 'disposable' => [['result' => 'disposable'], $default, $disposable];
+        yield 'blocked domain' => [['result' => 'unknown'] + $onBlocklist, $default, $blocked];
+        yield 'blocked domain beats the verdict' => [['result' => 'invalid'] + $onBlocklist, $default, $blocked];
+        yield 'blocked domain outside block_on is not the cause' => [['result' => 'disposable'] + $onBlocklist, ['disposable'], $disposable];
+        yield 'free email' => [['result' => 'valid', 'free_email' => true], [...$default, 'free_email'], $business];
+        yield 'broken mailbox at a free provider' => [['result' => 'invalid', 'free_email' => true], [...$default, 'free_email'], $typo];
+        yield 'name without a default of its own' => [['result' => 'role'], ['role'], $typo];
+    }
+
+    public function testMessagesEntryReplacesOnlyItsOwnDefault(): void
+    {
+        $constraint = new VerifiedEmail(messages: ['blocked_domain' => 'Contact us.']);
+
+        self::assertSame('Contact us.', $this->messageShownFor(['result' => 'unknown', 'domain' => ['blocked' => true]], $constraint));
+        self::assertSame(VerifiedEmail::DEFAULT_MESSAGES['disposable'], $this->messageShownFor(['result' => 'disposable'], $constraint));
+    }
+
+    public function testMessagesEntryWinsOverACustomMessage(): void
+    {
+        $constraint = new VerifiedEmail(message: 'Not this one.', messages: ['disposable' => 'Use a permanent address.']);
+
+        self::assertSame('Use a permanent address.', $this->messageShownFor(['result' => 'disposable'], $constraint));
+        self::assertSame('Not this one.', $this->messageShownFor(['result' => 'unknown', 'domain' => ['blocked' => true]], $constraint));
+    }
+
+    public function testASignalThatOnlyFlagsIsNotTheCause(): void
+    {
+        $shown = $this->messageShownFor(
+            ['result' => 'disposable', 'domain' => ['blocked' => true]],
+            new VerifiedEmail(),
+            ['block_on' => ['disposable'], 'review_on' => ['blocked_domain']],
+        );
+
+        self::assertSame(VerifiedEmail::DEFAULT_MESSAGES['disposable'], $shown);
+    }
+
+    public function testDegradedDenialKeepsTheGeneralMessage(): void
+    {
+        $shown = $this->messageShownFor(
+            ['degraded' => true],
+            new VerifiedEmail(messages: ['unknown' => 'Not this one.']),
+            ['fail_open' => false, 'block_on' => ['unknown']],
+        );
+
+        self::assertSame(VerifiedEmail::DEFAULT_MESSAGE, $shown);
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     * @param array<string, mixed> $config
+     */
+    private function messageShownFor(array $answer, VerifiedEmail $constraint, array $config = []): string
+    {
+        $context = $this->createContext();
+        $validator = new VerifiedEmailValidator(GuardFactoryBuilder::withApiAnswer($answer, $config));
+        $validator->initialize($context);
+        $validator->validate('jane@acme-corp.com', $constraint);
+
+        self::assertCount(1, $context->getViolations());
+
+        return (string) $context->getViolations()->get(0)->getMessageTemplate();
     }
 }

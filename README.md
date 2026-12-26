@@ -76,8 +76,8 @@ domains to pass.
   private people use one, so set it on the one form that expects business
   addresses, not in `email_guard.yaml`:
   `#[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'free_email'])]`.
-  The default message says the address can't receive mail, which is wrong for a
-  Gmail address, so set `message:` on that constraint too.
+  Without a `message:` of your own the visitor then reads *"Use your business
+  email address for this form."*
 - `parked`: the domain is parked or for sale, which rarely runs a real mailbox.
 
 A name this bundle's core library does not know is inert, never an error, so a
@@ -108,8 +108,29 @@ private string $email;
 private string $contactEmail;
 ```
 
-A denied address produces one violation: *"This email address can't receive
-mail. Check it for typos."* Override per constraint via `message:`.
+A denied address produces one violation. Its message depends on what denied the
+address:
+
+| `block_on` name | Default message |
+|---|---|
+| `disposable` | This is a disposable email address. Use a permanent one. |
+| `blocked_domain` | Email addresses at this domain aren't accepted here. |
+| `free_email` | Use your business email address for this form. |
+| any other | This email address can't receive mail. Check it for typos. |
+
+`message:` replaces all four at once. `messages:` replaces them one by one,
+keyed by the `block_on` name, and wins over `message:`:
+
+```php
+#[VerifiedEmail(messages: [
+    'blocked_domain' => 'We can\'t sign you up with this domain. Write to support.',
+])]
+private string $email;
+```
+
+Block on a name from the "any other" row whose addresses do receive mail
+(`relay`, `role`, `catch_all`, `spam_trap`)? Give it its own entry in
+`messages:`. Every message is a translation key in the `validators` domain.
 
 ## Review flows
 

@@ -56,6 +56,18 @@ final class GuardFactory
     }
 
     /**
+     * The block_on list a guard from {@see self::create()} denies on.
+     *
+     * @param list<string>|null $override null reads the configured default
+     *
+     * @return list<string>
+     */
+    public function blockOn(?array $override = null): array
+    {
+        return $override ?? $this->config['block_on'] ?? EmailGuard::DEFAULT_BLOCK_ON;
+    }
+
+    /**
      * @param array<string, mixed> $config
      */
     private function build(array $config): EmailGuard
