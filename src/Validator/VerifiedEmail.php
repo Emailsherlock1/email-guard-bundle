@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Emailsherlock\EmailGuardBundle\Validator;
 
+use Emailsherlock\EmailGuard\Signal;
 use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraint;
 
@@ -14,6 +15,7 @@ use Symfony\Component\Validator\Constraint;
  *
  *     #[VerifiedEmail]
  *     #[VerifiedEmail(blockOn: ['invalid', 'disposable', 'blocked_domain', 'role'])]
+ *     #[VerifiedEmail(messages: ['disposable' => 'Use a permanent address.'])]
  *
  * Runs wherever Symfony validation runs: forms, API DTOs, manual validate().
  * A guard action of `review` adds no violation; review flows read the guard
@@ -28,7 +30,25 @@ class VerifiedEmail extends Constraint
         self::DENIED_ERROR => 'DENIED_ERROR',
     ];
 
-    public string $message = "This email address can't receive mail. Check it for typos.";
+    public const DEFAULT_MESSAGE = "This email address can't receive mail. Check it for typos.";
+
+    /**
+     * Defaults for block_on names where DEFAULT_MESSAGE is wrong: the address
+     * can receive mail, and there is no typo to find.
+     *
+     * @var array<string, string>
+     */
+    public const DEFAULT_MESSAGES = [
+        // Verdict::Disposable, spelled out: enum values in constants need PHP 8.2.
+        'disposable' => 'This is a disposable email address. Use a permanent one.',
+        Signal::BLOCKED_DOMAIN => "Email addresses at this domain aren't accepted here.",
+        Signal::FREE_EMAIL => 'Use your business email address for this form.',
+    ];
+
+    public string $message = self::DEFAULT_MESSAGE;
+
+    /** @var array<string, string> block_on name => message, see {@see self::messageFor()} */
+    public array $messages = [];
 
     /** @var list<string>|null null = bundle defaults */
     public ?array $blockOn = null;
@@ -39,7 +59,9 @@ class VerifiedEmail extends Constraint
     /**
      * @param list<string>|null $blockOn verdicts and signals that deny, replacing the bundle's list; null keeps the bundle defaults
      * @param list<string>|null $reviewOn verdicts and signals that flag for review; null keeps the bundle defaults
+     * @param string|null $message shown for every denial without an entry in $messages; setting it also replaces DEFAULT_MESSAGES
      * @param string[]|null $groups
+     * @param array<string, string>|null $messages message per verdict or signal, keyed by its block_on name
      */
     #[HasNamedArguments]
     public function __construct(
@@ -48,6 +70,7 @@ class VerifiedEmail extends Constraint
         ?string $message = null,
         ?array $groups = null,
         mixed $payload = null,
+        ?array $messages = null,
     ) {
         // Null, not []: passing an options array to the base constructor is
         // deprecated since symfony/validator 7.3 and fatal in 8.0.
@@ -56,5 +79,22 @@ class VerifiedEmail extends Constraint
         $this->blockOn = $blockOn;
         $this->reviewOn = $reviewOn;
         $this->message = $message ?? $this->message;
+        $this->messages = $messages ?? $this->messages;
+    }
+
+    /**
+     * The message for a denial caused by this verdict or signal: its entry in
+     * $messages, else a $message of your own, else the bundle's default.
+     */
+    public function messageFor(string $cause): string
+    {
+        if (isset($this->messages[$cause])) {
+            return $this->messages[$cause];
+        }
+        if ($this->message !== self::DEFAULT_MESSAGE) {
+            return $this->message;
+        }
+
+        return self::DEFAULT_MESSAGES[$cause] ?? $this->message;
     }
 }

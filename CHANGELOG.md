@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.0] - 2026-12-26
+
+### Changed
+
+- The violation says what denied the address. Disposable addresses, domains on
+  the blocklist and (where you block them) freemail addresses no longer read
+  "This email address can't receive mail. Check it for typos.": they can
+  receive mail, and there is no typo to find. A `message:` of your own still
+  covers every denial. **If you translate the default message in your
+  `validators` catalog, add the three new ones**
+  (`VerifiedEmail::DEFAULT_MESSAGES`). (EM-5940)
+
+### Added
+
+- `messages` on `VerifiedEmail`: one message per verdict or signal, keyed by
+  its `block_on` name. It wins over `message`.
+- `GuardFactory::blockOn()`: the `block_on` list in effect for a constraint.
+
 ## [0.8.0] - 2026-12-25
 
 ### Changed
